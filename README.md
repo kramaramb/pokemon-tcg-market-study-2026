@@ -29,9 +29,11 @@ Observed real spend OLS and Theil–Sen disagree in direction for all products. 
 
 ![All-products spend and price trends](assets/spend-vs-price.png)
 
+Market Price uses 147 weekly snapshots from Feb 8, 2024 to Nov 27, 2026. Workbook spend and units cover weeks ending Jun 7, 2026 to Nov 22, 2026. TCGplayer’s 1-year sales history adds data for weeks ending Dec 7, 2025 to May 31, 2026. For these weeks, estimated spend uses reported units matched to archived Market Prices and is expressed in June 2026 dollars. The dashboard's Weekly spend versus price chart uses the linked archive index and shows each snapshot date on hover or keyboard focus. The additional archive dates link to adjacent Friday observations on matching eligible product and printing keys. The tests and figure above use the original workbook weeks and weekly averages of the workbook's daily price index. [TCGplayer collection coverage](data/tcgplayer_annual_weekly.csv).
+
 ## Release cadence and weight
 
-One or two expansions were at most eight weeks old in 24 of 25 test weeks and 107 of 121 comparison weeks. Recent expansion quote weight was lighter. The monthly median was 2.4% versus 6.0% earlier (−3.6 percentage points). Recent expansions represented 24.8% of test-period estimated spend. Earlier weekly sales are missing, so historical spending weight is unknown.
+One or two expansions were at most eight weeks old in 24 of 25 test weeks and 107 of 121 comparison weeks. Recent expansion quote weight was lighter. The monthly median was 2.4% versus 6.0% earlier (−3.6 percentage points). Recent expansions represented 24.8% of test-period estimated spend. The earlier release-weight comparison uses market quotes.
 
 There were 3 verified expansion launches and 12 dated major sealed-family events across six test months. The comparison contains 15 expansion launches and 71 major sealed-family events across 28 months. The monthly quote-weight comparison remains lighter against January 2025–May 2026 and lighter against prior June–November months. The historical interquartile range was 4.3%–8.8%. The test median was 2.4%.
 
@@ -125,13 +127,13 @@ In the observed-CPI all-products test, changing the price measure to the matched
 | Sealed | **Inconclusive** | Prices rose. A declining-price classification does not apply. |
 | Release comparison | **Inconclusive for demand typicality** | Recent sets carried lighter quote weight. Their earlier spend weight is unavailable. |
 | Historical price backdrop | **Inconclusive for the market regime** | The overall November index was close to its pre-June peak. Singles and sealed diverged. |
-| Earlier spend and units | **Inconclusive** | No like-for-like earlier sales weeks or independent channel pair. |
+| Earlier spend and units | **Inconclusive** | The paired tests use the original workbook weeks. An independent channel comparison remains unavailable. |
 
 The all-products answer is **inconclusive**. The full-span CPI assumption supports relative spend outperformance. The observed series and the broad price result lack the joint evidence required for a correction call. Who is selling or being squeezed out, influencer or fear-driven selling, reprint effects on scalpers, and Walmart raffles are untested context.
 
 ## Retained sales coverage
 
-Numeric catalog sales cover 25 weeks from June 1 through November 22, 2026. 7,555–8,134 eligible product IDs have a numeric count each week, including zeros. The earliest saved feed date is Sep 8, 2025, a date marker. There are zero compatible September–November 2025 sales weeks.
+The workbook records catalog sales for 25 weeks from June 1 through November 22, 2026. 7,555–8,134 eligible product IDs have a numeric count each week, including zeros. The earliest saved feed date is Sep 8, 2025, a date marker.
 
 | Workbook evidence | First date | Last date | Time grain | Observations |
 | --- | --- | --- | --- | --- |
@@ -145,13 +147,13 @@ Numeric catalog sales cover 25 weeks from June 1 through November 22, 2026. 7,55
 | Daily late-cutoff workbook check | 2026-10-26 | 2026-11-27 | days | 33 |
 | Like-for-like September–November 2025 and 2026 | 2025-09-01 | 2026-11-22 | paired completed weeks | 0 |
 
-The seller report contains $14.40M of actual reported GMV across 28 ranked groups in April 18–May 17, including mixed-year groups and presales. This is a 30-day context measure with a different denominator from the weekly proxy. The six-month workbook weekly counts came from The Lab TCG. No sales histories were newly acquired.
+The seller report contains $14.40M of actual reported GMV across 28 ranked groups in April 18–May 17, including mixed-year groups and presales. This is a 30-day context measure with a different denominator from the weekly proxy. The six-month workbook weekly counts came from The Lab TCG.
 
 ## Methods, sources and reproduction
 
 - **Fitting.** A linear trend uses actual calendar-week positions. Each measure is rebased to its mean over the first four common observations for that fit. Four-lag Bartlett Newey–West intervals account for paired covariance through the difference series. Theil–Sen is the median pairwise slope. A confirmed price fall and a positive spread interval support correction when Theil–Sen agrees. A confirmed price fall and a nonpositive spread interval support collapse when Theil–Sen agrees. The ratio interval uses Fieller's method.
 - **Real dollars.** BLS all-items CPI-U, unadjusted, base June 2026. The October 26 week touches November. November CPI was scheduled for December 10. October 2025 CPI is also unavailable in the frozen BLS series. [BLS CPI table](https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexhistorical_us_table.htm) · [Release calendar](https://www.bls.gov/schedule/news_release/cpi.htm)
-- **Spend.** Sum printing-level units times the corresponding weekly mean TCGplayer Market Price. Quotes stand in for realized transaction prices. Covered quantities and matching are documented in the [weekly sales audit](data/sales_coverage_weekly.csv). Direct unit validation is limited to the four workbook checks. [TCGplayer Market Price](https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price) · [The Lab terms](https://thelabtcg.com/terms)
+- **Spend.** Sum printing-level units times the corresponding weekly mean TCGplayer Market Price. Quotes stand in for realized transaction prices. The workbook preserves four direct unit checks. The annual collection uses the headed Chromium collector in scripts/collect_tcgplayer_annual.py and matches English SKU quantities to the study catalog in scripts/tcgplayer_annual.py. The collection CSV records the number of eligible, requested, and reporting products, the priced quantity, and the overlap with workbook quantities for each week. [Weekly workbook sales audit](data/sales_coverage_weekly.csv) · [TCGplayer Market Price](https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price) · [The Lab terms](https://thelabtcg.com/terms)
 - **Price and release sources.** TCGplayer Market Price via TCGCSV and the PokeFolio mirror. Expansion dates were checked against the publisher schedule. Sealed Value and Trading Card Axis are context only. [TCGCSV archives](https://tcgcsv.com/faq) · [Publisher schedule](https://press.pokemon.com/en/Items/Schedule/Pokemon-Trading-Card-Game?types=3)
 
 **Reproduce the publication** with Python 3.12 from this folder. The offline command regenerates the report, charts and tests from published derived CSVs.
@@ -161,12 +163,12 @@ python -m pip install -r requirements.txt
 python -B scripts/rebuild.py --scratch ../.scratch
 ```
 
-**Rebuild from local authorized sources** with a copy of the read-only input workbook and the 121 cached archives.
+**Rebuild from local authorized sources** with a copy of the read-only input workbook and the cached price archives. The long chart uses the archived comparison Fridays and any cached chart boundary snapshots listed in the source manifest.
 
 ```sh
 python -B scripts/rebuild.py --workbook ../study.xlsx --scratch ../.scratch
 ```
 
-The optional `--refresh-public` flag refreshes permitted public price and reference sources. It makes no calls for new sales histories. Raw inputs stay outside this publication. [Paired tests](data/spend_price_tests.csv) · [Individual trends](data/trends.csv) · [Coverage audit](data/missing_data_audit.csv) · [Archive fingerprints](data/source_manifest.csv)
+The optional `--refresh-public` flag refreshes permitted public price and reference sources. Rebuilds use the derived TCGplayer annual-weekly CSV when available in the aggregates directory. Raw inputs stay outside this publication. [Paired tests](data/spend_price_tests.csv) · [Individual trends](data/trends.csv) · [Coverage audit](data/missing_data_audit.csv) · [Archive fingerprints](data/source_manifest.csv)
 
 Study and charts by **@Kramaramb**. [MIT code license](LICENSE) · [CC BY 4.0 derived data license](DATA_LICENSE.md)

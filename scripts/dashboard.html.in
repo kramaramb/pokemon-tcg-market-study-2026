@@ -40,17 +40,13 @@ td,th{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
 th{font-weight:650}
 thead th{background:#233244;color:var(--ink)}
 tbody th{color:#e4eef6}
-.figure{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:7px;margin-top:12px}
 .controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
 .controls label{font-size:.86rem;color:var(--muted)}
 select{background:#111e29;border:1px solid var(--border);border-radius:7px;font:inherit;color:var(--ink);padding:6px 8px}
-canvas{display:block;width:100%;height:263px;margin-top:10px;background:#101720;border-radius:7px}
-.inspect label{display:block;font-weight:650;margin-top:11px}
-.inspect input{width:100%;accent-color:var(--teal)}
-#week-values{font-size:.9rem;color:var(--muted)}
 footer{border-top:1px solid var(--border);margin-top:24px;padding-top:12px;color:var(--muted);font-size:.88rem}
 .sensitivity{border-left:3px solid var(--danger)}
-@media(min-width:650px){main{padding:30px 30px 52px}.panel{padding:20px}canvas{height:345px}table{font-size:1rem}}
+@media(min-width:650px){main{padding:30px 30px 52px}.panel{padding:20px}table{font-size:1rem}}
+{{CHART_STYLE}}
 </style>
 </head>
 <body>
@@ -75,28 +71,25 @@ footer{border-top:1px solid var(--border);margin-top:24px;padding-top:12px;color
     <h2>Release cadence</h2>
     <div class="panel">
       <p>{{CADENCE_SUMMARY}}</p>
+      <div class="interactive-chart" data-chart="cadence" aria-labelledby="cadence-chart-title">
+        <h3 id="cadence-chart-title">How much of the market is recently released?</h3>
+      </div>
       <details><summary>Monthly release and weight table</summary>
         <div class="scroll" tabindex="0" aria-label="Monthly release cadence">
           <table><thead><tr><th>Month</th><th>Expansions</th><th>Major sealed events</th><th>Recent quote weight</th><th>Recent spend weight</th><th>Mean recent sets</th></tr></thead>
             <tbody>{{CADENCE_ROWS}}</tbody></table>
         </div>
-        {{CADENCE_IMAGE}}
       </details>
     </div>
   </section>
   <section class="block" id="trends">
-    <h2>Weekly spend versus price</h2>
+    <h2 id="trend-chart-title">Weekly spend versus price</h2>
     <div class="panel">
       <div class="controls"><label for="scope">Product scope</label>
         <select id="scope"><option value="all">All products</option><option value="singles">Raw singles</option><option value="sealed">Sealed</option></select>
       </div>
-      <p class="muted">Opening four-week mean = 100. The dashed spend tail holds October CPI through November.</p>
-      <canvas id="trend-chart" role="img" aria-label="Weekly indexes of spending, prices and units, with direct labels"></canvas>
-      <div class="inspect">
-        <label for="week" id="week-label">Week ending November 22</label>
-        <input id="week" type="range" min="0" max="24" value="24">
-        <p id="week-values" aria-live="polite"></p>
-      </div>
+      <p class="muted">{{TREND_COVERAGE}} The index uses the first four study weeks as its base. The tests use weekly-average prices. Dashed spend holds October CPI.{{ANNUAL_COVERAGE_LINK}}</p>
+      <div class="interactive-chart" data-chart="trends" aria-labelledby="trend-chart-title"></div>
       <details open><summary>Spending tests and 95% intervals</summary>
         <div class="scroll" tabindex="0" aria-label="Spending tests"><table><thead><tr>{{PAIRED_HEAD}}</tr></thead><tbody id="spend-tests">{{CORE_ROWS}}</tbody></table></div>
       </details>
@@ -109,7 +102,9 @@ footer{border-top:1px solid var(--border);margin-top:24px;padding-top:12px;color
     <h2>Price backdrop and peaks</h2>
     <div class="panel">
       <p>{{BACKDROP}}</p>
-      {{BACKDROP_IMAGE}}
+      <div class="interactive-chart" data-chart="backdrop" aria-labelledby="backdrop-chart-title">
+        <h3 id="backdrop-chart-title">The price backdrop before June 2026</h3>
+      </div>
       <details><summary>Peak and drawdown by catalog</summary>
         <div class="scroll" tabindex="0" aria-label="Historical price peaks"><table><thead><tr>{{HISTORY_HEAD}}</tr></thead><tbody>{{HISTORY_ROWS}}</tbody></table></div>
       </details>
@@ -131,79 +126,40 @@ footer{border-top:1px solid var(--border);margin-top:24px;padding-top:12px;color
   </section>
   <footer>Study by @Kramaramb. TCGplayer Market Price via TCGCSV and PokeFolio. Workbook units via The Lab TCG. CPI from BLS. <a href="README.md">Methods and source details</a></footer>
 </main>
+<template id="chart-controls-template">
+  <div class="chart-window">
+    <div class="chart-presets" role="group" aria-label="Quick date ranges">
+      <button type="button" data-preset="all" aria-pressed="true">All</button>
+      <button type="button" data-preset="2024" aria-pressed="false">2024</button>
+      <button type="button" data-preset="2025" aria-pressed="false">2025</button>
+      <button type="button" data-preset="2026" aria-pressed="false">2026</button>
+      <button type="button" data-preset="test" aria-pressed="false" aria-label="Test period Jun–Nov 2026">Jun–Nov 2026</button>
+      <button type="button" class="chart-reset">Reset</button>
+    </div>
+    <div class="chart-viewport" tabindex="0" role="group">
+      <canvas class="chart-base" aria-hidden="true"></canvas>
+      <canvas class="chart-overlay" aria-hidden="true"></canvas>
+    </div>
+    <div class="chart-tooltip" role="tooltip" hidden>
+      <strong class="chart-tooltip-date"></strong>
+      <dl class="chart-tooltip-rows"></dl>
+    </div>
+    <span class="chart-status visually-hidden" role="status" aria-atomic="true"></span>
+    <div class="chart-overview" role="group" aria-label="Date range handles">
+      <output class="chart-range-text"></output>
+      <div class="chart-range-controls">
+        <div class="chart-range-rail" aria-hidden="true"><div class="chart-range-selection"></div></div>
+        <input class="chart-range-start" aria-label="Start week" type="range" min="0" step="1">
+        <input class="chart-range-end" aria-label="End week" type="range" min="0" step="1">
+      </div>
+      <div class="chart-range-extent" aria-hidden="true"><span></span><span></span></div>
+    </div>
+    <p class="muted chart-help">Shading marks the test period. Hover or drag across the chart, or focus it and use the arrow keys.</p>
+  </div>
+</template>
+<script type="application/json" id="dashboard-chart-data">{{CHART_DATA}}</script>
 <script>
-const chartData={{CHART_DATA}};
-const canvas=document.getElementById('trend-chart');
-const scope=document.getElementById('scope');
-const week=document.getElementById('week');
-const hues={spend:'#72e4cc',price:'#cbb6ff',units:'#ffcb80'};
-function show(){
-  const s=chartData.series[scope.value];
-  const box=canvas.getBoundingClientRect();
-  const scale=window.devicePixelRatio||1;
-  const w=box.width,h=box.height;
-  if(w<80||h<80)return;
-  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  const c=canvas.getContext('2d');c.scale(scale,scale);
-  const left=42,right=w-80,top=18,bottom=h-32;
-  const observed=s.real_spend.map((v,i)=>v===null?s.real_spend_carry[i]:v);
-  const data=[...observed,...s.price_index,...s.units];
-  const low=Math.floor(Math.min(...data)/20)*20;
-  const high=Math.ceil(Math.max(...data)/20)*20;
-  const span=high-low||1;
-  const y=v=>bottom-(v-low)*(bottom-top)/span;
-  const x=i=>left+(right-left)*i/(s.price_index.length-1);
-  const label=(txt,px,py,color,align='left',size=13)=>{
-    c.fillStyle=color;c.font=size+'px "Segoe UI",sans-serif';
-    c.textAlign=align;c.textBaseline='middle';c.fillText(txt,px,py);
-  };
-  const tick=span>160?40:span>80?30:20;
-  for(let v=low;v<=high;v+=tick){
-    c.strokeStyle=v===100?'#657889':'#2b3a49';c.setLineDash([]);c.lineWidth=1;
-    c.beginPath();c.moveTo(left,y(v));c.lineTo(right,y(v));c.stroke();
-    label(v,left-7,y(v),'#b7c4d0','right',12);
-  }
-  ['Jun','Jul','Aug','Sep','Oct','Nov'].forEach((m,i)=>label(m,x([0,4,9,13,17,22][i]),h-15,'#b7c4d0','center',11));
-  const active=Number(week.value);
-  c.strokeStyle='#435467';c.lineWidth=1;
-  c.beginPath();c.moveTo(x(active),top);c.lineTo(x(active),bottom);c.stroke();
-  function line(arr,color,pattern=[],first=0,last=arr.length-1){
-    c.beginPath();c.strokeStyle=color;c.lineWidth=2.6;c.setLineDash(pattern);
-    let segment=false;
-    for(let i=first;i<=last;i++){
-      if(arr[i]===null){segment=false;continue}
-      if(segment)c.lineTo(x(i),y(arr[i]));
-      else c.moveTo(x(i),y(arr[i]));
-      segment=true;
-    }
-    c.stroke();c.setLineDash([]);
-  }
-  const final=s.price_index.length-1;
-  const lastObserved=s.real_spend.findLastIndex(v=>v!==null);
-  line(s.price_index,hues.price);
-  line(s.units,hues.units,[2,4]);
-  line(s.real_spend,hues.spend);
-  if(lastObserved<final)line(observed,hues.spend,[6,5],lastObserved);
-  const ends=[['Real spend',observed[final],hues.spend],['Prices',s.price_index[final],hues.price],['Units',s.units[final],hues.units]]
-    .sort((a,b)=>y(a[1])-y(b[1]));
-  const positions=[];
-  for(const a of ends) positions.push(Math.max(top+1,y(a[1]),(positions.at(-1)??top-19)+17));
-  if(positions.at(-1)>bottom){
-    positions[positions.length-1]=bottom;
-    for(let i=positions.length-2;i>=0;i--) positions[i]=Math.min(positions[i],positions[i+1]-17);
-  }
-  ends.forEach((a,i)=>{
-    c.strokeStyle=a[2];c.lineWidth=1;c.beginPath();
-    c.moveTo(right,y(a[1]));c.lineTo(right+7,positions[i]);c.stroke();
-    label(a[0],right+10,positions[i],a[2],'left',12);
-  });
-  document.getElementById('week-label').textContent='Week ending '+chartData.weeks[active];
-  const spendKey=s.real_spend[active]===null?'Real spend (held CPI)':'Real spend';
-  document.getElementById('week-values').textContent=
-    spendKey+' '+observed[active].toFixed(1)+' · Prices '+s.price_index[active].toFixed(1)+' · Units '+s.units[active].toFixed(1);
-}
-new ResizeObserver(show).observe(canvas);
-scope.addEventListener('change',show);week.addEventListener('input',show);show();
+{{CHART_SCRIPT}}
 </script>
 </body>
 </html>

@@ -2,12 +2,14 @@
 
 import hashlib
 import json
+from datetime import timedelta
 from pathlib import Path
 
-from metrics import END, PROTOCOL, SCRIPT_DIR, START, day, monday, read_csv
+from metrics import END, PROTOCOL, SCRIPT_DIR, START, day, monday, read_csv, write_csv
 
 
 SNAPSHOT = json.loads((SCRIPT_DIR / 'source_snapshot.json').read_text(encoding='utf-8'))
+ANNUAL_CHART = 'https://infinite-api.tcgplayer.com/price/history/{product_id}/detailed?range=annual'
 
 
 def sha256(path):
@@ -75,7 +77,8 @@ def audit_rows(history=None, references=None):
 
 
 def add_requests(entries, scratch, references):
-    for filename in ('historical-archive-requests.csv','study-friday-requests.csv','archive-refresh-requests.csv','reference-requests.csv'):
+    for filename in ('historical-archive-requests.csv','study-friday-requests.csv','chart-price-requests.csv',
+                     'archive-refresh-requests.csv','reference-requests.csv'):
         path = scratch / filename
         if not path.exists():
             continue
@@ -94,6 +97,62 @@ def add_requests(entries, scratch, references):
                         'detail':'Official BLS historical table values independently checked in the browser. The HTTP payload is not retained.'})
     unique = {tuple(str(val) for val in row.values()): row for row in entries}
     return sorted(unique.values(),key=lambda r:(r['url_or_input'],str(r['observation_date']),r['status'],r['access_date']))
+
+
+def update_annual_audit(data, annual, scratch):
+    weeks = sorted((r for r in read_csv(annual) if r['scope'] == 'all'), key=lambda r: r['week_start'])
+    if not weeks:
+        return
+    latest = weeks[-1]
+    span = f"{weeks[0]['week_start']} through {latest['week_end']}"
+    responses = f"{int(latest['response_products']):,} of {int(latest['eligible_products']):,} eligible products returned histories"
+    added = sum(r['units_available'] == '1' for r in weeks if r['week_end'] < PROTOCOL['period_start'])
+    exact = sum(int(r['overlap_exact_printings'] or 0) for r in weeks)
+    compared = sum(int(r['overlap_printings'] or 0) for r in weeks)
+    manifest = data/'source_manifest.csv'
+    rows = [r for r in read_csv(manifest) if r['url_or_input'] != ANNUAL_CHART]
+    rows.append({
+        'url_or_input': ANNUAL_CHART, 'observation_date': span, 'access_date': latest.get('capture_date', ''),
+        'status': 'headed Chromium capture, derived weekly aggregates',
+        'sha256': sha256(annual), 'digest_scope': 'published annual-weekly CSV bytes',
+        'detail': f"{responses}. The weekly CSV reports completeness, price matching and workbook overlap.",
+    })
+    price_receipts = scratch/'tcgplayer-annual'/'price-archive-requests.csv'
+    if price_receipts.is_file():
+        priced_dates = {
+            (day(r['week_start']) + timedelta(days=offset)).isoformat()
+            for r in weeks if r['week_end'] < PROTOCOL['period_start'] and r['price_method'] == 'weekly_mean'
+            for offset in range(7)
+        }
+        known_sources = {(r['url_or_input'], r['observation_date'], r['sha256']) for r in rows}
+        for receipt in read_csv(price_receipts):
+            url, observed, digest = receipt['url'], receipt['observation_date'], receipt['sha256']
+            if observed in priced_dates and digest and (url, observed, digest) not in known_sources:
+                rows.append({
+                    'url_or_input': url, 'observation_date': observed, 'access_date': receipt['access_date_utc'],
+                    'status': receipt['status'], 'sha256': digest, 'digest_scope': 'archive response bytes',
+                    'detail': 'Daily Pokémon price archive for the annual backfill weekly mean.',
+                })
+                known_sources.add((url, observed, digest))
+    rows.sort(key=lambda r: (r['url_or_input'], r['observation_date'], r['status'], r['access_date']))
+    write_csv(manifest, rows)
+
+    audit = data/'missing_data_audit.csv'
+    rows = read_csv(audit)
+    for row in rows:
+        if row['rank'] == '1':
+            row.update(
+                result=f'{added} earlier catalog sales weeks added' if added else 'Partial product sales histories collected',
+                reason=f"The annual TCGplayer chart capture spans {span}. {responses}.",
+                effect='The chart uses eligible catalog totals where available. The annual CSV includes sample coverage by week.',
+            )
+        if row['rank'] == '2' and compared:
+            row.update(
+                result='Direct product-chart overlap measured',
+                reason=f'{exact:,} of {compared:,} comparable printing-weeks have identical unit counts.',
+                effect='Overlap is measured on matched printing-weeks. The original tests use the workbook counts.',
+            )
+    write_csv(audit, rows)
 
 def source_manifest(workbook_hash, snapshot_rows, workbook_links):
     as_of = SNAPSHOT['access_date']

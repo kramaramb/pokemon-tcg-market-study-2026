@@ -1,7 +1,7 @@
 """Render the correction analysis and its offline dashboard from derived data."""
 
-import base64
 import json
+from datetime import timedelta
 from html import escape
 from pathlib import Path
 from statistics import mean
@@ -69,7 +69,16 @@ class Study:
         self.tests={(r["scope"],r["demand_measure"],r["price_measure"],r["fit"]):r
                     for r in read_csv(folder/"spend_price_tests.csv")}
         self.peaks={r["scope"]:r for r in read_csv(folder/"historical_peaks.csv")}
-        self.history=read_csv(folder/"historical_price_weekly.csv")
+        history = read_csv(folder/"historical_price_weekly.csv")
+        self.history = [row for row in history if row["phase"] != "chart"]
+        self.trend_history = {scope: {} for scope in PRIMARY}
+        for row in sorted(history, key=lambda record: record["date"]):
+            if row["scope"] in self.trend_history:
+                snapshot = day(row["date"])
+                week_end = (snapshot + timedelta(days=6 - snapshot.weekday())).isoformat()
+                scope = self.trend_history[row["scope"]]
+                if not scope.get(week_end, {}).get("quote_index"):
+                    scope[week_end] = row
         self.cadence=read_csv(folder/"release_cadence_weekly.csv")
         self.months=read_csv(folder/"release_cadence_monthly.csv")
         self.weights={(r["measure"],r["comparison_selection"]):r for r in read_csv(folder/"release_weight_comparison.csv")}
@@ -79,6 +88,40 @@ class Study:
         self.coverage=[r for r in read_csv(folder/"sales_coverage_weekly.csv") if r["period"]=="test"]
         self.checks=read_csv(folder/"historical_workbook_checks.csv")
         self.timing=read_csv(folder/"historical_timing_checks.csv")
+        annual = folder/"tcgplayer_annual_weekly.csv"
+        self.has_annual_sales = annual.is_file()
+        self.annual_sales = {scope: {} for scope in PRIMARY}
+        self.annual_capture = None
+        if self.has_annual_sales:
+            annual_rows = read_csv(annual)
+            self.annual_capture = max((row for row in annual_rows if row["scope"] == "all"),
+                                      key=lambda row: int(row["eligible_products"]), default=None)
+            for row in annual_rows:
+                scope, week = row["scope"], row["week_end"]
+                if (scope not in self.annual_sales or row["complete_week"] != "1"
+                    or PROTOCOL["period_start"] <= week <= PROTOCOL["period_end"]):
+                    continue
+                spend_available = row["spend_available"] == "1"
+                values = {
+                    "units": number(row["recorded_units"]) if row["units_available"] == "1" else None,
+                    "real_spend": number(row["real_spend"]) if spend_available else None,
+                    "real_spend_carry": number(row["real_spend_carry"]) if spend_available else None,
+                }
+                if all(value is None for value in values.values()):
+                    continue
+                if week in self.annual_sales[scope]:
+                    raise ValueError(f"Duplicate TCGplayer annual week for {scope} on {week}")
+                method = row.get("price_method") or row.get("price_basis")
+                price_basis = {
+                    "weekly_mean": "weekly mean Market Price",
+                    "archive_weekly_mean": "weekly mean Market Price",
+                    "friday_snapshot": "Friday Market Price",
+                    "friday_archive": "Friday Market Price",
+                }.get(method, "archived Market Price")
+                if method == "weekly_mean" and row.get("price_quote_days"):
+                    price_basis += f" ({row['price_quote_days']} archive days)"
+                values["price_basis"] = price_basis
+                self.annual_sales[scope][week] = values
 
     def t(self,scope="all",metric=OBS,fit=STD,price="price_index"):
         return self.tests[scope,metric,price,fit]
@@ -132,7 +175,7 @@ class Study:
           f"was {plain(q['test_monthly_median_pct'])}% versus {plain(q['comparison_monthly_median_pct'])}% earlier "
           f"({signed(q['difference_vs_comparison_median_pp'])} percentage points). ",
           f"Recent expansions represented {plain(spend['test_pooled_pct'])}% of test-period estimated spend. "
-          "Earlier weekly sales are missing, so historical spending weight is unknown."
+          "The earlier release-weight comparison uses market quotes."
         )
 
     def early_coverage(self):
@@ -144,10 +187,34 @@ class Study:
     def coverage_note(self):
         first=next(r["from_date"] for r in self.sales if r["source"]=="First feed week with sale")
         m=[int(r["eligible_numeric_products"]) for r in self.coverage]
-        return (f"Numeric catalog sales cover 25 weeks from June 1 through November 22, 2026. "
+        return (f"The workbook records catalog sales for 25 weeks from June 1 through November 22, 2026. "
                 f"{min(m):,}–{max(m):,} eligible product IDs have a numeric count each week, including zeros. "
-                f"The earliest saved feed date is {date_label(first)}, a date marker. "
-                "There are zero compatible September–November 2025 sales weeks.")
+                f"The earliest saved feed date is {date_label(first)}, a date marker.")
+
+    def trend_coverage(self):
+        dates = [row["date"] for row in self.trend_history["all"].values() if row["quote_index"]]
+        sales = self.weekly["all"]
+        coverage = (
+            f"Market Price uses {len(dates)} weekly snapshots from {date_label(dates[0])} to {date_label(dates[-1])}. "
+            f"Workbook spend and units cover weeks ending {date_label(sales[0]['week_end'])} to {date_label(sales[-1]['week_end'])}."
+        )
+        if not self.has_annual_sales:
+            return coverage
+        direct = sorted({week for weeks in self.annual_sales.values() for week in weeks})
+        if not direct:
+            sample = self.annual_capture
+            if sample is None:
+                return coverage
+            return (
+                coverage + f" The annual TCGplayer collection returned histories for "
+                f"{int(sample['response_products']):,} of {int(sample['eligible_products']):,} eligible product IDs. "
+                "The collection CSV reports sample totals and coverage by week."
+            )
+        return (
+            coverage + f" TCGplayer’s 1-year sales history adds data for weeks ending {date_label(direct[0])} to "
+            f"{date_label(direct[-1])}. For these weeks, estimated spend uses "
+            "reported units matched to archived Market Prices and is expressed in June 2026 dollars."
+        )
 
     def primary_narrative(self):
         core=self.t()
@@ -190,21 +257,75 @@ UNIT_HEADERS = ("Catalog","Weeks","Units OLS (95% CI)","Price OLS (95% CI)","Ver
 HIST_HEADERS = ("Catalog","Observed peak date","Peak index","Nov. mean vs peak","Nov. 20 vs peak","Exact match quote value","Exact match Nov. vs peak")
 
 
-def image_tag(path,alt):
-    value=base64.b64encode(path.read_bytes()).decode("ascii")
-    return f'<img class="figure" width="1600" height="900" src="data:image/png;base64,{value}" alt="{escape(alt)}">'
-
-
 def chart_data(s):
-    out={}
+    colors = {"spend": "#72e4cc", "price": "#cbb6ff", "units": "#ffcb80"}
+    chart_specs = {
+        "testFrom": PROTOCOL["period_start"],
+        "testTo": PROTOCOL["period_end"],
+    }
+
+    def series(label, color, rows, field, kind, **details):
+        return {"label": label, "color": color, "kind": kind,
+                "values": [number(row[field]) for row in rows], **details}
+
+    weeks = sorted(
+        set(s.trend_history["all"]) | {row["week_end"] for row in s.weekly["all"]} |
+        {week for rows in s.annual_sales.values() for week in rows}
+    )
+    by_catalog = {}
     for scope in PRIMARY:
-        result={}
-        for key in ("real_spend","real_spend_carry","price_index","units"):
-            v=[number(r[key]) for r in s.weekly[scope]]
-            base=mean(v[:WINDOW])
-            result[key]=[round(100*y/base,7) if y is not None else None for y in v]
-        out[scope]=result
-    return {"weeks":[r["week_end"] for r in s.weekly["all"]],"series":out}
+        weekly = {row["week_end"]: row for row in s.weekly[scope]}
+        test_rows = [weekly.get(week, {}) for week in weeks]
+        quotes = [s.trend_history[scope].get(week, {}) for week in weeks]
+        annual = [s.annual_sales[scope].get(week, {}) for week in weeks]
+        sales_rows = [test or direct for test, direct in zip(test_rows, annual)]
+
+        def rebased(values):
+            base = mean([value for value, test in zip(values, test_rows) if test and value is not None][:WINDOW])
+            return [round(100 * value / base, 7) if value is not None else None for value in values]
+
+        observed = [number(row.get("real_spend")) for row in sales_rows]
+        carried = [number(row.get("real_spend_carry")) for row in sales_rows]
+        imputed = [value is None and carried[i] is not None for i, value in enumerate(observed)]
+        observed_index, carried_index = rebased(observed), rebased(carried)
+        unit_counts = [number(row.get("units")) for row in sales_rows]
+        source_flags = {"direct": [bool(row) for row in annual]} if s.has_annual_sales else {}
+        price_basis = {"priceBasis": [row.get("price_basis") for row in annual]} if s.has_annual_sales else {}
+        by_catalog[scope] = [
+            {"label": "Real spend", "color": colors["spend"], "kind": "spendIndex", "imputed": imputed,
+             "values": [carried_index[i] if imputed[i] else v for i, v in enumerate(observed_index)],
+             "actual": [carried[i] if imputed[i] else v for i, v in enumerate(observed)], **source_flags, **price_basis},
+            {"label": "Market Price", "color": colors["price"], "kind": "index",
+             "values": [number(row.get("quote_index")) for row in quotes],
+             "snapshotDates": [row.get("date") for row in quotes]},
+            {"label": "Units sold", "color": colors["units"], "kind": "unitsIndex",
+             "values": rebased(unit_counts), "actual": unit_counts, "dash": [2, 4], **source_flags},
+        ]
+
+    chart_specs["trends"] = {
+        "dates": weeks, "dateLabel": "Week ending",
+        "unit": "index", "views": by_catalog,
+    }
+    chart_specs["cadence"] = {
+        "dates": [row["friday"] for row in s.cadence], "dateLabel": "Friday sample",
+        "unit": "percent",
+        "series": [
+            series("Quote value", colors["price"], s.cadence, "recent_set_quote_share_pct", "percent"),
+            series("Estimated spend", colors["spend"], s.cadence, "recent_set_spend_share_pct", "percent"),
+            series("Units sold", colors["units"], s.cadence, "recent_set_unit_share_pct", "percent", dash=[2, 4]),
+        ],
+    }
+    chart_specs["backdrop"] = {
+        "dates": [row["date"] for row in s.history if row["scope"] == "all"],
+        "dateLabel": "Friday sample", "unit": "index",
+        "series": [
+            series(label, colors[color], [row for row in s.history if row["scope"] == scope], "quote_index", "index")
+            for scope, label, color in (
+                ("all", "All products", "spend"), ("singles", "Raw singles", "price"), ("sealed", "Sealed", "units")
+            )
+        ],
+    }
+    return chart_specs
 
 
 def dashboard(folder,s):
@@ -223,9 +344,11 @@ def dashboard(folder,s):
         "SUPPORT_PRICE":escape(pct(support["price_change_pct"])),
         "SUPPORT_UNITS":escape(pct(s.t(metric="units")["demand_change_pct"])),
         "CADENCE_SUMMARY":escape("".join(s.summary())),
-        "CADENCE_IMAGE":image_tag(folder/"assets"/"release-cadence.png","Friday quote value, estimated spend and units for recently released sets."),
+        "TREND_COVERAGE":escape(s.trend_coverage()),
+        "ANNUAL_COVERAGE_LINK":(
+            ' <a href="data/tcgplayer_annual_weekly.csv">TCGplayer collection coverage</a>.' if s.has_annual_sales else ""
+        ),
         "BACKDROP":escape(s.backdrop()),
-        "BACKDROP_IMAGE":image_tag(folder/"assets"/"historical-prices.png","Linked Friday price indices for all products, singles and sealed."),
         "COUNTERPOINT":escape(s.counterpoint()),
         "COVERAGE":escape(s.coverage_note()),
         "PAIRED_HEAD":rows(PAIRED_HEADERS),"UNIT_HEAD":rows(UNIT_HEADERS),"HISTORY_HEAD":rows(HIST_HEADERS),
@@ -234,7 +357,10 @@ def dashboard(folder,s):
         "CADENCE_ROWS":html_rows(month_rows),"SENSITIVITY_ROWS":html_rows(s.sensitivity_rows()),
         "CHART_DATA":json.dumps(chart_data(s),ensure_ascii=False,allow_nan=False,separators=(",",":")).replace("<","\\u003c"),
     }
-    html=Path(__file__).with_name("dashboard.html.in").read_text(encoding="utf-8")
+    source = Path(__file__).parent
+    values.update(CHART_STYLE=(source/"chart-interactions.css").read_text(encoding="utf-8"),
+                  CHART_SCRIPT=(source/"chart-interactions.js").read_text(encoding="utf-8"))
+    html=(source/"dashboard.html.in").read_text(encoding="utf-8")
     for key,value in values.items():
         html=html.replace("{{"+key+"}}",value)
     (folder/"index.html").write_text(html,encoding="utf-8",newline="\n")
@@ -272,6 +398,14 @@ def readme(folder,s):
     pre_sum=money(sum(float(r["reported_gmv_usd"]) for r in s.seller if r["reported_gmv_usd"]))
     few=sum(int(r["printings_with_archived_quote_182d_before_release_or_proxy"])
             for r in s.timing)
+    annual_link = " [TCGplayer collection coverage](data/tcgplayer_annual_weekly.csv)." if s.has_annual_sales else ""
+    annual_method = (
+        " The annual collection uses the headed Chromium collector in "
+        "scripts/collect_tcgplayer_annual.py and matches English SKU quantities to the study catalog in "
+        "scripts/tcgplayer_annual.py. The collection CSV records the number of eligible, requested, and reporting "
+        "products, the priced quantity, and the overlap with workbook quantities for each week."
+        if s.has_annual_sales else ""
+    )
     report=f"""# Pokémon TCG correction or collapse?
 
 **Comparison** February 2024–May 2026 · **Test** June 1–November 22, 2026 · English TCGplayer · @Kramaramb
@@ -291,6 +425,8 @@ The comparison uses all common weekly observations for each pair. The 21-week ob
 Observed real spend OLS and Theil–Sen disagree in direction for all products. In singles, the price decline is clear and the observed paired gap just excludes zero at {signed(s.t('singles')['difference_ci_low_pp'],2)} percentage points. Sealed prices rose in both fits. The result therefore differs by product type.
 
 ![All-products spend and price trends](assets/spend-vs-price.png)
+
+{s.trend_coverage()} The dashboard's Weekly spend versus price chart uses the linked archive index and shows each snapshot date on hover or keyboard focus. The additional archive dates link to adjacent Friday observations on matching eligible product and printing keys. The tests and figure above use the original workbook weeks and weekly averages of the workbook's daily price index.{annual_link}
 
 ## Release cadence and weight
 
@@ -351,7 +487,7 @@ In the observed-CPI all-products test, changing the price measure to the matched
 | Sealed | **{s.t('sealed')['verdict']}** | Prices rose. A declining-price classification does not apply. |
 | Release comparison | **Inconclusive for demand typicality** | Recent sets carried lighter quote weight. Their earlier spend weight is unavailable. |
 | Historical price backdrop | **Inconclusive for the market regime** | The overall November index was close to its pre-June peak. Singles and sealed diverged. |
-| Earlier spend and units | **Inconclusive** | No like-for-like earlier sales weeks or independent channel pair. |
+| Earlier spend and units | **Inconclusive** | The paired tests use the original workbook weeks. An independent channel comparison remains unavailable. |
 
 The all-products answer is **{s.headline().lower()}**. The full-span CPI assumption supports relative spend outperformance. The observed series and the broad price result lack the joint evidence required for a correction call. Who is selling or being squeezed out, influencer or fear-driven selling, reprint effects on scalpers, and Walmart raffles are untested context.
 
@@ -361,13 +497,13 @@ The all-products answer is **{s.headline().lower()}**. The full-span CPI assumpt
 
 {markerrows}
 
-The seller report contains {pre_sum} of actual reported GMV across 28 ranked groups in April 18–May 17, including mixed-year groups and presales. This is a 30-day context measure with a different denominator from the weekly proxy. The six-month workbook weekly counts came from The Lab TCG. No sales histories were newly acquired.
+The seller report contains {pre_sum} of actual reported GMV across 28 ranked groups in April 18–May 17, including mixed-year groups and presales. This is a 30-day context measure with a different denominator from the weekly proxy. The six-month workbook weekly counts came from The Lab TCG.
 
 ## Methods, sources and reproduction
 
 - **Fitting.** A linear trend uses actual calendar-week positions. Each measure is rebased to its mean over the first four common observations for that fit. Four-lag Bartlett Newey–West intervals account for paired covariance through the difference series. Theil–Sen is the median pairwise slope. A confirmed price fall and a positive spread interval support correction when Theil–Sen agrees. A confirmed price fall and a nonpositive spread interval support collapse when Theil–Sen agrees. The ratio interval uses Fieller's method.
 - **Real dollars.** BLS all-items CPI-U, unadjusted, base June 2026. The October 26 week touches November. November CPI was scheduled for December 10. October 2025 CPI is also unavailable in the frozen BLS series. [BLS CPI table](https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexhistorical_us_table.htm) · [Release calendar](https://www.bls.gov/schedule/news_release/cpi.htm)
-- **Spend.** Sum printing-level units times the corresponding weekly mean TCGplayer Market Price. Quotes stand in for realized transaction prices. Covered quantities and matching are documented in the [weekly sales audit](data/sales_coverage_weekly.csv). Direct unit validation is limited to the four workbook checks. [TCGplayer Market Price](https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price) · [The Lab terms](https://thelabtcg.com/terms)
+- **Spend.** Sum printing-level units times the corresponding weekly mean TCGplayer Market Price. Quotes stand in for realized transaction prices. The workbook preserves four direct unit checks.{annual_method} [Weekly workbook sales audit](data/sales_coverage_weekly.csv) · [TCGplayer Market Price](https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price) · [The Lab terms](https://thelabtcg.com/terms)
 - **Price and release sources.** TCGplayer Market Price via TCGCSV and the PokeFolio mirror. Expansion dates were checked against the publisher schedule. Sealed Value and Trading Card Axis are context only. [TCGCSV archives](https://tcgcsv.com/faq) · [Publisher schedule](https://press.pokemon.com/en/Items/Schedule/Pokemon-Trading-Card-Game?types=3)
 
 **Reproduce the publication** with Python 3.12 from this folder. The offline command regenerates the report, charts and tests from published derived CSVs.
@@ -377,13 +513,13 @@ python -m pip install -r requirements.txt
 python -B scripts/rebuild.py --scratch ../.scratch
 @@@
 
-**Rebuild from local authorized sources** with a copy of the read-only input workbook and the 121 cached archives.
+**Rebuild from local authorized sources** with a copy of the read-only input workbook and the cached price archives. The long chart uses the archived comparison Fridays and any cached chart boundary snapshots listed in the source manifest.
 
 @@@sh
 python -B scripts/rebuild.py --workbook ../study.xlsx --scratch ../.scratch
 @@@
 
-The optional @--refresh-public@ flag refreshes permitted public price and reference sources. It makes no calls for new sales histories. Raw inputs stay outside this publication. [Paired tests](data/spend_price_tests.csv) · [Individual trends](data/trends.csv) · [Coverage audit](data/missing_data_audit.csv) · [Archive fingerprints](data/source_manifest.csv)
+The optional @--refresh-public@ flag refreshes permitted public price and reference sources. Rebuilds use the derived TCGplayer annual-weekly CSV when available in the aggregates directory. Raw inputs stay outside this publication. [Paired tests](data/spend_price_tests.csv) · [Individual trends](data/trends.csv) · [Coverage audit](data/missing_data_audit.csv) · [Archive fingerprints](data/source_manifest.csv)
 
 Study and charts by **@Kramaramb**. [MIT code license](LICENSE) · [CC BY 4.0 derived data license](DATA_LICENSE.md)
 """

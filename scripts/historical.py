@@ -7,13 +7,14 @@ import json
 import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path, PurePosixPath
 
 sys.dont_write_bytecode = True
 
 import numpy as np
 
-from archive_prices import price_members
+from archive_prices import FIRST_ARCHIVE, price_members
 from metrics import PROTOCOL, SCOPES, START, WINDOW, change_pct, day, read_csv, write_csv
 from provenance import sha256
 from weekly_archives import archive_paths, baseline_dates, study_dates
@@ -235,6 +236,38 @@ def timing_audit(raw,dates,catalog):
             for (y,basis,seg),n in sorted(buckets.items())]
 
 
+def chart_boundary_rows(archives, catalog, scratch, fingerprint, quotes, weeks, anchors):
+    """Link the archive boundary observations to the nearest study snapshot."""
+    dates = tuple(archives)
+    raw, _, _, sources = matrix(archives, catalog, scratch, fingerprint)
+    eligible = eligibility(raw, dates, catalog)
+    for i, anchor_index in enumerate((0, -1)):
+        if not sources[i]:
+            continue
+        for scope in SCOPES:
+            anchor = anchors[scope, weeks[anchor_index]]
+            if anchor["quote_index"] is None:
+                continue
+            members = np.array([membership(row, scope) for row in catalog])
+            observed = eligible[i, members]
+            reference = quotes[anchor_index, members]
+            present = np.isfinite(observed)
+            common = present & np.isfinite(reference)
+            if not common.any():
+                continue
+            yield {
+                **anchor,
+                "date": dates[i],
+                "phase": "chart",
+                "quote_index": anchor["quote_index"] * float(observed[common].sum() / reference[common].sum()),
+                "quoted_printings": int(present.sum()),
+                "link_overlap_printings": int(common.sum()),
+                "quote_basket_usd": float(observed[present].sum()),
+                "november_basket_value_covered_pct": None,
+                "has_observed_snapshot": 1,
+            }
+
+
 def run(catalog_file, output, scratch, *, download=False, workbook=None):
     catalog=read_csv(catalog_file)
     if "fixed_panel" not in catalog[0]:
@@ -246,7 +279,8 @@ def run(catalog_file, output, scratch, *, download=False, workbook=None):
     else:
         archives=archive_paths(cache,False,scratch/"historical-archive-requests.csv")
         archives.update(archive_paths(cache,False,scratch/"study-friday-requests.csv",study_dates()))
-    raw,migrated,ambiguous,sources=matrix(archives,catalog,scratch,sha256(catalog_file))
+    fingerprint = sha256(catalog_file)
+    raw,migrated,ambiguous,sources=matrix(archives,catalog,scratch,fingerprint)
     q=eligibility(raw,dates,catalog)
     saved,checks=workbook_checks(workbook,dates,catalog,q)
     effective=sources.copy()
@@ -263,8 +297,12 @@ def run(catalog_file, output, scratch, *, download=False, workbook=None):
                "migrated_group_matches":int(migrated[i]),"ambiguous_group_matches_excluded":int(ambiguous[i])}
               for i,d in enumerate(dates)]
     summary,weekly=comparisons(dates,q,effective,catalog)
+    boundaries = (FIRST_ARCHIVE, dates[-1] + timedelta(weeks=1))
+    chart_archives = archive_paths(cache, download, scratch/"chart-price-requests.csv", boundaries)
+    anchors = {(row["scope"], row["date"]): row for row in weekly if row["date"] in (dates[0], dates[-1])}
+    chart_rows = chart_boundary_rows(chart_archives, catalog, scratch, fingerprint, q, dates, anchors)
     write_csv(output/"historical_peaks.csv",summary)
-    write_csv(output/"historical_price_weekly.csv",weekly)
+    write_csv(output/"historical_price_weekly.csv", [*weekly, *chart_rows])
     write_csv(output/"historical_archive_coverage.csv",coverage)
     hist=timing_audit(raw,dates,catalog)
     write_csv(output/"historical_timing_checks.csv",hist,

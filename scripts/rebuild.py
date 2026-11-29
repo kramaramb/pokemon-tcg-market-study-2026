@@ -11,7 +11,7 @@ sys.dont_write_bytecode = True
 
 from correction import paired_tests
 from metrics import day, number, period_statistics, read_csv, write_csv
-from provenance import add_requests, audit_rows, cpi_rows, release_rows, sha256, source_manifest
+from provenance import add_requests, audit_rows, cpi_rows, release_rows, sha256, source_manifest, update_annual_audit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -78,6 +78,7 @@ def main():
     args=parser.parse_args()
     folder = args.output.resolve()
     data = folder/"data"
+    source = args.aggregates.resolve()
     scratch = args.scratch.resolve()
     scratch.mkdir(parents=True,exist_ok=True)
 
@@ -93,11 +94,17 @@ def main():
     else:
         if args.refresh_public:
             parser.error("--refresh-public requires the read-only workbook")
-        source=args.aggregates.resolve()
         if source!=data:
             data.mkdir(parents=True,exist_ok=True)
             for name in REPLAY:
                 copyfile(source/f"{name}.csv",data/f"{name}.csv")
+
+    annual = source/"tcgplayer_annual_weekly.csv"
+    if source != data and annual.is_file():
+        copyfile(annual, data/annual.name)
+    published_annual = data/annual.name
+    if published_annual.is_file():
+        update_annual_audit(data, published_annual, scratch)
 
     weekly=read_csv(data/"weekly.csv")
     trends=period_statistics(weekly)
