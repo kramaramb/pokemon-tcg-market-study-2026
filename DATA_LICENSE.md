@@ -1,31 +1,7 @@
-# Data and documentation license
+# Data license
 
-The data files, dashboards, charts, and written documentation in this
-repository (including the `data/` directory, `README.md`, `index.html`,
-`dashboard-desktop.html`, and files in `assets/`) are licensed under
+Copyright holder **Kramaramb**. Credit the study as **@Kramaramb**.
 
-**Creative Commons Attribution 4.0 International (CC BY 4.0)**
+The original derived data and charts in this study are licensed under Creative Commons Attribution 4.0 International. Include the attribution, a link to the license, and a description of any changes when reusing the material. [CC BY 4.0 legal code](https://creativecommons.org/licenses/by/4.0/legalcode)
 
-https://creativecommons.org/licenses/by/4.0/
-
-You are free to share and adapt the material for any purpose, including
-commercially, provided you give appropriate credit, provide a link to the
-license, and indicate if changes were made. The full legal code is at:
-
-https://creativecommons.org/licenses/by/4.0/legalcode
-
-## Attribution
-
-Please credit:
-
-> @Kramaramb, *Pokémon TCG market study, May–November 2026*,
-> https://github.com/Kramaramb/pokemon-tcg-market-study-2026
-
-The underlying market prices and catalog identifiers originate from
-TCGplayer and are relayed by TCGCSV (https://tcgcsv.com/). This license
-covers the derived indexes, summaries, methods, and documentation in this
-repository. It does not change any rights held by TCGplayer, TCGCSV, or
-other source publishers, and it is not an endorsement by those sources.
-
-Python scripts in `scripts/` are licensed separately under the MIT License
-(see `LICENSE`).
+Example credit for reused figures or tables is “Pokémon TCG market study, @Kramaramb, CC BY 4.0.” The license applies to the rights held by Kramaramb in this study. Third-party source data, public reference tables, and trademarks retain their own status and terms. See the source manifest and README for provenance. [Source manifest](data/source_manifest.csv)

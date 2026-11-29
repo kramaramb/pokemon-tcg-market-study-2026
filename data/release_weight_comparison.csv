@@ -1,0 +1,19 @@
+measure,comparison_selection,comparison_months,test_months,comparison_monthly_median_pct,comparison_monthly_q1_pct,comparison_monthly_q3_pct,test_monthly_median_pct,difference_vs_comparison_median_pp,comparison_pooled_pct,test_pooled_pct,weight_verdict
+recent_set_quote_share_pct,all_comparison_months,28,6,6.006132196200225,4.261219646590351,8.822658200287531,2.4133645204815446,-3.5927676757186804,5.285793133160487,3.5522354417337434,Lighter
+recent_set_quote_share_pct,2025_to_may_2026,17,6,5.473410432229654,3.6549774895992777,7.346311517601774,2.4133645204815446,-3.0600459117481096,4.867409684968002,3.5522354417337434,Lighter
+recent_set_quote_share_pct,calendar_months_june_to_nov,12,6,6.722611378881975,5.150477457984108,8.460523834190818,2.4133645204815446,-4.309246858400431,6.566741920100372,3.5522354417337434,Lighter
+recent_union_quote_share_pct,all_comparison_months,28,6,6.210003317530912,4.267212933905109,9.061802379866895,2.4416453044625626,-3.7683580130683496,5.427922868186042,3.585302080845921,Lighter
+recent_union_quote_share_pct,2025_to_may_2026,17,6,5.590884378565979,3.8367244797869398,7.596140144412618,2.4416453044625626,-3.149239074103417,4.983568080851429,3.585302080845921,Lighter
+recent_union_quote_share_pct,calendar_months_june_to_nov,12,6,6.94591420452456,5.483337665265504,8.507393965058823,2.4416453044625626,-4.504268900061998,6.761568402314368,3.585302080845921,Lighter
+recent_set_spend_share_pct,all_comparison_months,0,6,,,,25.15686180328376,,,24.778376889134083,Inconclusive: no comparable comparison-month series
+recent_set_spend_share_pct,2025_to_may_2026,0,6,,,,25.15686180328376,,,24.778376889134083,Inconclusive: no comparable comparison-month series
+recent_set_spend_share_pct,calendar_months_june_to_nov,0,6,,,,25.15686180328376,,,24.778376889134083,Inconclusive: no comparable comparison-month series
+recent_union_spend_share_pct,all_comparison_months,0,6,,,,26.083529831487244,,,26.39412128751974,Inconclusive: no comparable comparison-month series
+recent_union_spend_share_pct,2025_to_may_2026,0,6,,,,26.083529831487244,,,26.39412128751974,Inconclusive: no comparable comparison-month series
+recent_union_spend_share_pct,calendar_months_june_to_nov,0,6,,,,26.083529831487244,,,26.39412128751974,Inconclusive: no comparable comparison-month series
+recent_set_unit_share_pct,all_comparison_months,0,6,,,,11.601585038322547,,,12.758204045266742,Inconclusive: no comparable comparison-month series
+recent_set_unit_share_pct,2025_to_may_2026,0,6,,,,11.601585038322547,,,12.758204045266742,Inconclusive: no comparable comparison-month series
+recent_set_unit_share_pct,calendar_months_june_to_nov,0,6,,,,11.601585038322547,,,12.758204045266742,Inconclusive: no comparable comparison-month series
+recent_union_unit_share_pct,all_comparison_months,0,6,,,,11.619475585715833,,,12.822804840850386,Inconclusive: no comparable comparison-month series
+recent_union_unit_share_pct,2025_to_may_2026,0,6,,,,11.619475585715833,,,12.822804840850386,Inconclusive: no comparable comparison-month series
+recent_union_unit_share_pct,calendar_months_june_to_nov,0,6,,,,11.619475585715833,,,12.822804840850386,Inconclusive: no comparable comparison-month series

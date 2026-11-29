@@ -1,131 +1,172 @@
-# Pokémon TCG market study, May–November 2026
+# Pokémon TCG correction or collapse?
 
-[@Kramaramb](https://x.com/Kramaramb)
+**Comparison** February 2024–May 2026 · **Test** June 1–November 22, 2026 · English TCGplayer · @Kramaramb
 
-Interactive dashboard: https://kramaramb.github.io/pokemon-tcg-market-study-2026/
+[Open the offline dashboard](index.html) · [Frozen protocol](scripts/protocol.json) · [Source manifest](data/source_manifest.csv)
 
-This repository is the open-source release of a study of the English-language Pokémon Trading Card Game catalog on TCGplayer, from Scarlet & Violet Base through Delta Reign. It publishes derived weekly indexes, coverage tables, methods, and dashboards. It does not republish raw per-product TCGplayer or TCGCSV price or sales rows.
+## All products · Inconclusive
 
-## The question
+Through October 25, real estimated spend moved +9.5% and the price index moved +0.15%. The paired gap had a 95% interval of −10.3 to +29.1 pp. Holding October CPI through November, spend moved +29.0% and prices moved −1.7%. The gap was +30.7 points (+4.7 to +56.6 pp), and the price interval still included zero. New-set sales count as demand throughout the primary tests.
 
-The bear-market claim predicts that market prices and spend both decline. The alternative predicts that estimated spend outpaces prices.
+| Comparison | Weeks | Demand OLS (95% CI) | Price OLS (95% CI) | Demand − price (95% CI, pp) | Ratio (Fieller 95% CI) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| All products · observed CPI | 21 | +9.5% (−10.1 to +29.1%) | +0.1% (−1.5 to +1.8%) | +9.4 (−10.3 to +29.1 pp) | 64.31 (unbounded) | Inconclusive |
+| All products · held October CPI | 25 | +29.0% (+4.9 to +53.0%) | −1.7% (−4.2 to +0.9%) | +30.7 (+4.7 to +56.6 pp) | -17.19 (unbounded) | Inconclusive |
+| Raw singles · observed CPI | 21 | −0.2% (−18.5 to +18.1%) | −20.3% (−22.7 to −18.0%) | +20.1 (+0.1 to +40.2 pp) | 0.01 (-0.82 to 1.00) | Supports correction |
+| Raw singles · held October CPI | 25 | +1.7% (−11.4 to +14.8%) | −26.3% (−29.2 to −23.3%) | +28.0 (+12.6 to +43.3 pp) | -0.06 (-0.52 to 0.47) | Supports correction |
+| Sealed · observed CPI | 21 | +23.4% (−8.9 to +55.6%) | +6.0% (+4.6 to +7.5%) | +17.3 (−14.1 to +48.8 pp) | 3.87 (-1.73 to 8.34) | Inconclusive |
+| Sealed · held October CPI | 25 | +67.8% (+17.8 to +117.8%) | +5.7% (+3.6 to +7.9%) | +62.0 (+10.8 to +113.3 pp) | 11.82 (2.53 to 29.24) | Inconclusive |
 
-The headline comparison is the full tracked catalog, including eligible new releases as they appear. It uses four-week averages for June 1–28 and October 26–November 22, 2026, across 25 completed Monday–Sunday sale weeks (June 1 through November 22). Daily price observations through November 27 are included in the catalog price indexes; a separate late-cutoff spend check is also reported.
+The comparison uses all common weekly observations for each pair. The 21-week observed-CPI fit ends October 25. The 25-week case holds October's CPI for days in November. A ratio of spending change to price change below one implies outperformance when prices fall. When the price interval spans zero, the ratio can be unbounded. The paired spread avoids dividing by an uncertain price slope.
 
-## Headline findings
+| Catalog | Observed CPI spend | Paired price | Spread | 25-week held-CPI spend | Paired price |
+| --- | --- | --- | --- | --- | --- |
+| All products | −2.1% | −0.4% | −2.8 pp | +15.4% | −1.8% |
+| Raw singles | −7.1% | −21.3% | +12.9 pp | −1.5% | −27.1% |
+| Sealed | +18.0% | +5.9% | +12.2 pp | +41.2% | +5.7% |
 
-For the full catalog (all products, all release years, including eligible launches):
+Observed real spend OLS and Theil–Sen disagree in direction for all products. In singles, the price decline is clear and the observed paired gap just excludes zero at +0.08 percentage points. Sealed prices rose in both fits. The result therefore differs by product type.
 
-- Estimated spend went from about $2.94 million per week to $3.83 million per week, **+30.5%**.
-- The market price index moved **−1.4%**.
-- Units sold moved **+3.4%**.
-- Estimated spend outpaced the price index by **31.9 percentage points**.
+![All-products spend and price trends](assets/spend-vs-price.png)
 
-The same comparison on the fixed June 1 catalog (printings already released by June 1, with a complete run of quoted weeks) shows a price move of **−1.7%** and estimated spend of **−44.1%**. Later releases account for the difference between the tracked-catalog spend increase and the fixed-catalog spend decline.
+## Release cadence and weight
 
-A separate daily check through November 27, included so that Black Friday is in the window, shows estimated spend **+48.2%** and prices **−2.0%**. The main dashboard and the figures above use the same weekly method at both ends of the comparison.
+One or two expansions were at most eight weeks old in 24 of 25 test weeks and 107 of 121 comparison weeks. Recent expansion quote weight was lighter. The monthly median was 2.4% versus 6.0% earlier (−3.6 percentage points). Recent expansions represented 24.8% of test-period estimated spend. Earlier weekly sales are missing, so historical spending weight is unknown.
 
-These percentages are the study’s published rounded figures. `python3 scripts/verify_headline.py` recomputes the exact values from the CSVs.
+There were 3 verified expansion launches and 12 dated major sealed-family events across six test months. The comparison contains 15 expansion launches and 71 major sealed-family events across 28 months. The monthly quote-weight comparison remains lighter against January 2025–May 2026 and lighter against prior June–November months. The historical interquartile range was 4.3%–8.8%. The test median was 2.4%.
 
-## Method
+The 25-week test expansion share was 12.8% of recorded units. Adding recently released major sealed products outside those expansion groups gives 26.4% of estimated spend, using the union to prevent double counting. October's recent expansion spend share was 36.1%. Earlier spend and unit shares remain untested.
 
-Definitions below follow the study’s Methods and sources sheet (`data/methods_and_sources.csv`). They are not restated from memory.
+The cadence counts are scoped to verified English expansion releases and dated major sealed products in the workbook. Cases, displays and similar packaging are excluded from the major-event count. One group/date/family constitutes one event. Product dates and variant coverage are uneven. The calendar uses Friday months, with November truncated after the week ending November 22. The eight-week window includes launch week. The Classic Collection is linked to 30th Celebration for cadence weights.
 
-**Catalog.** TCGCSV English Pokémon category 3. Products have distinct numeric IDs, including individual cards, sealed packaging, and multiple versions. Miscellaneous Cards & Products (MCAP, TCGplayer group 2374) eligible sealed and singles count once in the total. Cases are included in the headline; a case-excluded sensitivity is shown in the tables.
+[Monthly cadence](data/release_cadence_monthly.csv) · [Weekly quote, spend and unit shares](data/release_cadence_weekly.csv) · [Weight sensitivity](data/release_weight_comparison.csv) · [Dated events](data/release_events.csv)
 
-**Study range.** Scarlet & Violet Base (March 31, 2023) through Delta Reign (November 6, 2026). Physical product releases within the eligible groups can enter through November 27.
+![Weekly new-release weights](assets/release-cadence.png)
 
-**Price feed.** TCGplayer Market Price in USD, which derives from recent sales. TCGCSV relays TCGplayer’s catalog and `marketPrice` by product and printing. Only positive quotes are used. Daily snapshots come from PokeFolio’s TCGCSV mirror, with original TCGCSV archives filling a mirror gap. `data/snapshot_manifest.csv` lists the exact download URLs and SHA-256 digests.
+## Are more units changing hands?
 
-**Daily price index.** The first eligible observation is set to 100. Each day multiplies the prior index by the sum of current overlap quotes divided by the sum of prior quotes for those same rows. A new SKU’s first price leaves the level of the index unchanged.
+| Catalog | Weeks | Units OLS (95% CI) | Price OLS (95% CI) | Verdict |
+| --- | --- | --- | --- | --- |
+| All products | 25 | +8.2% (−0.7 to +17.0%) | −1.7% (−4.2 to +0.9%) | Inconclusive |
+| Raw singles | 25 | +7.3% (−1.4 to +16.1%) | −26.3% (−29.2 to −23.3%) | Inconclusive |
+| Sealed | 25 | +37.9% (+5.8 to +70.0%) | +5.7% (+3.6 to +7.9%) | Inconclusive |
 
-**Weekly price measure.** The main price measure averages those daily chained market indexes within each week. Additional price measures use covered printings or a Fisher index weighted by matched sales quantities. On the weekly dashboard charts, **100 is the average of the first four completed weeks** (June 1–28).
+Recorded unit counts rose in the full catalog point estimate. Its 95% interval includes zero. Singles units are also uncertain despite falling prices. Sealed recorded more units with rising prices. The units criterion is inconclusive across the three all-product cuts.
 
-**Spend.** For the catalog-wide volume estimate, spend sums eligible units sold times the same printing’s mean daily TCGplayer Market Price for the week. One printing-level market price values all conditions. An NM/Unopened sensitivity limits the units to those conditions. Weekly spend can differ from paid order totals because of actual sale prices and multipiece orders. Recorded units without a quote stay in unit totals and do not contribute to main estimated spend. Launch weeks can include presales within that week.
+## Price backdrop and actual observed peaks
 
-**Tracked vs fixed assortment.** The tracked assortment includes newly released products as they appear. Its price index links week-over-week overlaps, and its estimated spend sums all observed eligible rows. The fixed catalog keeps printings released by June 1 that have market quotes in every full week (and a sales response, as the methods sheet describes).
+The full Friday index peaked on May 29, 2026. November averaged −0.9% from that peak. The observed singles peak was Feb 9, 2024, with a −48.1% linked change by November. Only 18.6% of November singles quote value matched across that peak and all November Fridays. The exact matching subset moved +116.5%. Sealed moved +6.3% from its May 29, 2026 peak. The 2024 snapshots cover 2,984–5,270 related printings per week and 24.1%–39.8% of the November quote-value reference.
 
-The comparison is descriptive.
+| Catalog | Observed peak date | Peak index | Nov. mean vs peak | Nov. 20 vs peak | Exact match quote value | Exact match Nov. vs peak |
+| --- | --- | --- | --- | --- | --- | --- |
+| All products | May 29, 2026 | 98.4 | −0.9% | −1.9% | 76.6% | +0.8% |
+| Two launches excluded | May 29, 2026 | 98.4 | +0.5% | −0.1% | 84.6% | +0.8% |
+| Fixed June catalog | May 29, 2026 | 98.3 | −0.3% | −0.9% | 99.5% | −0.3% |
+| Raw singles | Feb 9, 2024 | 143.1 | −48.1% | −48.9% | 18.6% | +116.5% |
+| Sealed | May 29, 2026 | 98.6 | +6.3% | +5.4% | 78.3% | +8.5% |
+| Fixed June singles | Feb 9, 2024 | 143.9 | −47.3% | −48.2% | 26.3% | +116.5% |
+| Fixed June sealed | May 29, 2026 | 98.5 | +7.5% | +7.2% | 99.5% | +7.5% |
+| 2023 releases | May 29, 2026 | 98.4 | +10.2% | +9.9% | 72.6% | +4.9% |
+| 2024 releases | May 29, 2026 | 98.2 | +9.1% | +9.2% | 94.6% | +8.1% |
+| 2025 releases | Jan 17, 2025 | 124.9 | −19.8% | −20.4% | 8.6% | −12.2% |
+| 2026 releases | Jan 9, 2026 | 150.9 | −54.9% | −56.2% | 0.5% | +1.0% |
 
-## Coverage
+Each peak is the highest actual Friday linked-index level in the comparison period. November uses the three completed November Fridays, with November 20 also shown separately. The index links adjacent positive quotes on identical product and printing keys. Date-eligible entrants enter the basket as data become available. The exact-match column recomputes the peak-to-November change on printings with every November quote and a quote at the peak date. The older singles result is composition-sensitive. Prices in the test table use weekly averages from the workbook's daily index, while this backdrop uses a consistent Friday frequency.
 
-The study scanned 10,028 TCGplayer product records in 44 catalog groups. 8,220 products qualified, including 585 MCAP entries. Sales histories covered 10,924 of 10,933 market-priced printings. Weekly market prices matched 99.94% of recorded units (13,675,802 of 13,684,042 units).
+Recovered the 121 cached TCGCSV Fridays from February 9, 2024 through May 29, 2026. The workbook supplies all 25 test Fridays. For the 19 independently redownloaded Fridays, 193,664 matched quotes had 0 discrepancies. 31 printings had archived prices at least 182 days before their assigned release or proxy, so dates and coverage should be considered when reading historical comparisons.
 
-Official TCGplayer history charts were checked across 4 products and 350 condition-weeks. 3 cells differed, with 7 units of absolute difference among 10,153 official units. Details are in `data/sales_coverage_official_chart_checks.csv`.
+![Historical weekly linked prices](assets/historical-prices.png)
 
-## Limitations
+![Historical cohorts](assets/historical-cohorts.png)
 
-- Estimated spend is merchandise dollars implied by units × market quote, not TCGplayer gross merchandise value or paid order totals.
-- A single printing-level market price is applied across conditions in the main spend series.
-- Some MCAP release dates remain unverified. The catalog audit records the basis used for each product.
-- The headline includes cases; excluding them is a sensitivity, not the headline.
-- A curated Sealed Value sample of ETBs, booster bundles, booster boxes, and collection products is reported separately. That sample is not the catalog-wide spend series, and the Sealed Value snapshot used here had no Delta Reign observations.
-- Trading Card Axis monthly singles dollars are a cross-check only. That ledger includes raw and graded sales, and its captured mix changes across months.
-- Comparable catalog-wide TCGplayer gross spend for singles and MCAP would require dated completed-sale amounts and sold quantities, or trustworthy SKU-by-period dollar totals. Those are not in this release.
+## Sensitivity and strongest counterargument
 
-## Sources
+The two-set-excluded cut lost 41.5% of fitted real spend. The fixed June catalog lost 50.9%, and its full-span spend and units tests support collapse under the fixed-basket definition. The primary measures include real buying of new sets, so the cuts answer different questions.
 
-Market prices and catalog identifiers originate from [TCGplayer](https://www.tcgplayer.com/). Catalog and price archives are relayed by [TCGCSV](https://tcgcsv.com/). Daily snapshots used in this study also came from [PokeFolio’s TCGCSV mirror](https://github.com/landonrroy/pokefolio-data). This release is not affiliated with or endorsed by those sources.
+| Comparison | Weeks | Demand OLS (95% CI) | Price OLS (95% CI) | Demand − price (95% CI, pp) | Ratio (Fieller 95% CI) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| All products · observed CPI, drop launch weeks | 19 | +4.0% (−12.5 to +20.5%) | +0.2% (−1.4 to +1.8%) | +3.9 (−13.4 to +21.2 pp) | 25.39 (unbounded) | Inconclusive |
+| All products · held CPI, drop launch weeks | 22 | +21.1% (−5.6 to +47.9%) | −1.6% (−4.2 to +1.1%) | +22.7 (−6.3 to +51.7 pp) | -13.42 (unbounded) | Inconclusive |
+| Raw singles · observed CPI, drop launch weeks | 19 | −4.3% (−22.7 to +14.2%) | −20.3% (−22.6 to −17.9%) | +16.0 (−4.2 to +36.2 pp) | 0.21 (-0.65 to 1.23) | Inconclusive |
+| Raw singles · held CPI, drop launch weeks | 22 | −1.3% (−15.8 to +13.3%) | −26.0% (−29.0 to −23.0%) | +24.7 (+7.7 to +41.7 pp) | 0.05 (-0.47 to 0.67) | Supports correction |
+| Sealed · observed CPI, drop launch weeks | 19 | +15.9% (−5.1 to +36.8%) | +6.0% (+4.6 to +7.4%) | +9.8 (−11.0 to +30.6 pp) | 2.63 (-0.88 to 6.18) | Inconclusive |
+| Sealed · held CPI, drop launch weeks | 22 | +53.0% (+0.1 to +105.8%) | +5.8% (+3.5 to +8.0%) | +47.2 (−7.3 to +101.7 pp) | 9.18 (0.01 to 27.45) | Inconclusive |
+| Two launches excluded · observed CPI | 21 | −36.0% (−52.1 to −19.9%) | +0.1% (−1.7 to +1.8%) | −36.1 (−51.4 to −20.7 pp) | -492.47 (unbounded) | Inconclusive |
+| Two launches excluded · held CPI | 25 | −41.5% (−56.0 to −27.0%) | −1.3% (−3.4 to +0.9%) | −40.2 (−54.2 to −26.3 pp) | 32.65 (unbounded) | Inconclusive |
+| Two launches excluded · held CPI, drop launch weeks | 22 | −38.5% (−52.8 to −24.3%) | −1.2% (−3.3 to +1.0%) | −37.4 (−51.5 to −23.3 pp) | 33.45 (unbounded) | Inconclusive |
+| Two launches excluded · units | 25 | −24.7% (−32.6 to −16.8%) | −1.3% (−3.4 to +0.9%) | −23.4 (−31.0 to −15.9 pp) | 19.42 (unbounded) | Inconclusive |
+| Two launches excluded · units, drop launch weeks | 22 | −23.5% (−31.6 to −15.4%) | −1.2% (−3.3 to +1.0%) | −22.3 (−30.4 to −14.3 pp) | 20.40 (unbounded) | Inconclusive |
+| Fixed June catalog · observed CPI | 21 | −46.8% (−55.6 to −38.0%) | −0.703% (−2.618 to +1.211%) | −46.1 (−56.1 to −36.1 pp) | 66.56 (unbounded) | Inconclusive |
+| Fixed June catalog · held CPI | 25 | −50.9% (−60.7 to −41.1%) | −2.218% (−4.433 to −0.004%) | −48.6 (−60.2 to −37.1 pp) | 22.93 (9.68 to 13317.51) | Supports collapse |
+| Fixed June catalog · held CPI, drop launch weeks | 22 | −50.5% (−60.7 to −40.2%) | −2.103% (−4.337 to +0.131%) | −48.4 (−60.3 to −36.5 pp) | 24.01 (unbounded) | Inconclusive |
+| Fixed June catalog · units | 25 | −36.1% (−42.7 to −29.5%) | −2.218% (−4.433 to −0.004%) | −33.9 (−42.0 to −25.8 pp) | 16.27 (7.10 to 9165.67) | Supports collapse |
+| Fixed June catalog · units, drop launch weeks | 22 | −36.2% (−42.6 to −29.9%) | −2.103% (−4.337 to +0.131%) | −34.1 (−42.0 to −26.2 pp) | 17.22 (unbounded) | Inconclusive |
 
-Other sources cited in the methods sheet include the Pokémon Company’s release calendar, Celadon, Bulbapedia, Pokémon.com, Sealed Value (sealed sample only), Trading Card Axis (singles context), official TCGplayer sales reports, and The Lab TCG’s public sales-count API documentation. URLs are in `data/methods_and_sources.csv`.
+The fixed June cut retains printings released by June 1 with saved quantities and market quotes in every week. The two-set exclusion removes TCGplayer groups 24722 and 24831, retaining the separately cataloged Classic Collection. Dropping the three expansion launch weeks keeps the rest of each set's activity in the series. The fixed-catalog price interval crosses zero after those weeks are dropped.
 
-## What’s in this repository, and what is not
+In the observed-CPI all-products test, changing the price measure to the matched sales-weighted Fisher index supports correction. That result depends on sales weights. The median quote weights each printing equally. The average quote on sold units changes with the sales mix.
 
-Included: derived and aggregated tables (weekly indexes, summaries, coverage, catalog audit, methods, snapshot manifest), a product list with IDs and group IDs only (no prices), the dashboards, and a short verification script.
+| Comparison | Weeks | Demand OLS (95% CI) | Price OLS (95% CI) | Demand − price (95% CI, pp) | Ratio (Fieller 95% CI) | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sales-weighted Fisher | 21 | +9.5% (−10.1 to +29.1%) | −42.1% (−46.6 to −37.5%) | +51.6 (+32.5 to +70.7 pp) | -0.23 (-0.72 to 0.24) | Supports correction |
+| Median printing quote | 21 | +9.5% (−10.1 to +29.1%) | +9.2% (+8.0 to +10.4%) | +0.3 (−19.3 to +19.9 pp) | 1.04 (-1.12 to 3.19) | Inconclusive |
+| Average quote on sold units | 21 | +9.5% (−10.1 to +29.1%) | +4.0% (−6.9 to +14.8%) | +5.6 (−6.6 to +17.7 pp) | 2.41 (unbounded) | Inconclusive |
 
-Not included: the original Excel workbook’s raw per-product sheets — weekly quantities and market prices by product (`Volume and price inputs`), per-SKU price history (`SKU price history`), and per-SKU sealed weekly quotes and counts (`Sealed sales inputs`). Those rows mirror third-party TCGplayer / TCGCSV (and Sealed Value) product-level data. The product list and snapshot manifest are here so the derived series can be rebuilt from the originals.
+![Secondary real-spend cuts](assets/sensitivity-spend.png)
 
-## How to reproduce the headline
+## Verdict by criterion
 
-From the repository root, with Python 3 and no third-party packages:
+| Criterion | Verdict | Basis |
+|---|---|---|
+| All-products observed real spend versus price | **Inconclusive** | Gap +9.4 pp. 95% interval −10.3 to +29.1 pp. Price decline unconfirmed. |
+| All-products held-CPI sensitivity | **Inconclusive** | Spend outperformed by +30.7 pp. The price interval includes zero. |
+| All-products units | **Inconclusive** | Units +8.2% (−0.7 to +17.0%). |
+| Raw singles | **Supports correction** | Observed real spend held up better than the falling price index. Unit growth remains uncertain. |
+| Sealed | **Inconclusive** | Prices rose. A declining-price classification does not apply. |
+| Release comparison | **Inconclusive for demand typicality** | Recent sets carried lighter quote weight. Their earlier spend weight is unavailable. |
+| Historical price backdrop | **Inconclusive for the market regime** | The overall November index was close to its pre-June peak. Singles and sealed diverged. |
+| Earlier spend and units | **Inconclusive** | No like-for-like earlier sales weeks or independent channel pair. |
 
-```bash
-python3 scripts/verify_headline.py
+The all-products answer is **inconclusive**. The full-span CPI assumption supports relative spend outperformance. The observed series and the broad price result lack the joint evidence required for a correction call. Who is selling or being squeezed out, influencer or fear-driven selling, reprint effects on scalpers, and Walmart raffles are untested context.
+
+## Retained sales coverage
+
+Numeric catalog sales cover 25 weeks from June 1 through November 22, 2026. 7,555–8,134 eligible product IDs have a numeric count each week, including zeros. The earliest saved feed date is Sep 8, 2025, a date marker. There are zero compatible September–November 2025 sales weeks.
+
+| Workbook evidence | First date | Last date | Time grain | Observations |
+| --- | --- | --- | --- | --- |
+| Saved catalog quantity columns | 2026-06-01 | 2026-11-22 | completed weeks | 25 |
+| First feed week with sale | 2025-09-08 | 2026-11-16 | date markers | 10915 |
+| Latest feed week with sale | 2025-09-08 | 2026-11-23 | date markers | 10915 |
+| Earlier presale quantities | — | — | undated totals | 43127 |
+| Sealed Value workbook sample | 2026-06-01 | 2026-11-22 | completed weeks | 25 |
+| Official April–May TCGplayer seller report | 2026-04-18 | 2026-05-17 | 30-day set aggregates | 28 |
+| Trading Card Axis workbook context | 2026-06-01 | 2026-11-27 | months or partial month | 6 |
+| Daily late-cutoff workbook check | 2026-10-26 | 2026-11-27 | days | 33 |
+| Like-for-like September–November 2025 and 2026 | 2025-09-01 | 2026-11-22 | paired completed weeks | 0 |
+
+The seller report contains $14.40M of actual reported GMV across 28 ranked groups in April 18–May 17, including mixed-year groups and presales. This is a 30-day context measure with a different denominator from the weekly proxy. The six-month workbook weekly counts came from The Lab TCG. No sales histories were newly acquired.
+
+## Methods, sources and reproduction
+
+- **Fitting.** A linear trend uses actual calendar-week positions. Each measure is rebased to its mean over the first four common observations for that fit. Four-lag Bartlett Newey–West intervals account for paired covariance through the difference series. Theil–Sen is the median pairwise slope. A confirmed price fall and a positive spread interval support correction when Theil–Sen agrees. A confirmed price fall and a nonpositive spread interval support collapse when Theil–Sen agrees. The ratio interval uses Fieller's method.
+- **Real dollars.** BLS all-items CPI-U, unadjusted, base June 2026. The October 26 week touches November. November CPI was scheduled for December 10. October 2025 CPI is also unavailable in the frozen BLS series. [BLS CPI table](https://www.bls.gov/regions/mid-atlantic/data/consumerpriceindexhistorical_us_table.htm) · [Release calendar](https://www.bls.gov/schedule/news_release/cpi.htm)
+- **Spend.** Sum printing-level units times the corresponding weekly mean TCGplayer Market Price. Quotes stand in for realized transaction prices. Covered quantities and matching are documented in the [weekly sales audit](data/sales_coverage_weekly.csv). Direct unit validation is limited to the four workbook checks. [TCGplayer Market Price](https://help.tcgplayer.com/hc/en-us/articles/213588017-TCGplayer-Market-Price) · [The Lab terms](https://thelabtcg.com/terms)
+- **Price and release sources.** TCGplayer Market Price via TCGCSV and the PokeFolio mirror. Expansion dates were checked against the publisher schedule. Sealed Value and Trading Card Axis are context only. [TCGCSV archives](https://tcgcsv.com/faq) · [Publisher schedule](https://press.pokemon.com/en/Items/Schedule/Pokemon-Trading-Card-Game?types=3)
+
+**Reproduce the publication** with Python 3.12 from this folder. The offline command regenerates the report, charts and tests from published derived CSVs.
+
+```sh
+python -m pip install -r requirements.txt
+python -B scripts/rebuild.py --scratch ../.scratch
 ```
 
-The script reads `data/weekly_indexes.csv` and `data/dashboard_headline.csv`, recomputes the four-week opening and closing averages for the full catalog, and checks the published rounded figures (+30.5% spend, −1.4% prices, +3.4% units, 31.9 point gap).
+**Rebuild from local authorized sources** with a copy of the read-only input workbook and the 121 cached archives.
 
-To rebuild the underlying quotes from source, use `data/product_list.csv` for in-scope product and group IDs and `data/snapshot_manifest.csv` for snapshot URLs and SHA-256 digests from TCGCSV and the PokeFolio mirror. This repository does not ship a full rebuild pipeline.
+```sh
+python -B scripts/rebuild.py --workbook ../study.xlsx --scratch ../.scratch
+```
 
-The phone-friendly dashboard is `index.html` (GitHub Pages). `dashboard-desktop.html` is the original desktop dashboard. Both read the same embedded data object that is also exported as `data/dashboard_data.json`.
+The optional `--refresh-public` flag refreshes permitted public price and reference sources. It makes no calls for new sales histories. Raw inputs stay outside this publication. [Paired tests](data/spend_price_tests.csv) · [Individual trends](data/trends.csv) · [Coverage audit](data/missing_data_audit.csv) · [Archive fingerprints](data/source_manifest.csv)
 
-## File map
-
-| Path | What it is |
-| --- | --- |
-| `index.html` | Mobile dashboard (GitHub Pages home) |
-| `dashboard-desktop.html` | Original desktop dashboard |
-| `data/dashboard_data.json` | Embedded dashboard data object |
-| `data/weekly_indexes.csv` | Weekly price, spend, and units indexes, plus spend and unit levels, by scope, release year, and membership mode (`include_launches` or `fixed`) |
-| `data/dashboard_headline.csv` | Opening-to-closing four-week averages from the study Dashboard sheet |
-| `data/group_summaries.csv` | Opening, closing, and change fields exported from the dashboard data object |
-| `data/weekly_spend.csv` | Full weekly estimates by scope, release year, and set, including dollar and unit levels |
-| `data/weekly_spend_all_products.csv` | Compact 25-week series for the full catalog, including fixed-catalog units |
-| `data/spend_by_release_year.csv` | Price, spend, unit, and sensitivity results by scope and release year |
-| `data/price_cohorts.csv` | Chained, fixed-endpoint, and median price moves by scope and cohort |
-| `data/sales_coverage_by_scope.csv` | Sales-history and price-basket coverage by scope, year, and set |
-| `data/sales_coverage_official_chart_checks.csv` | Official TCGplayer chart vs feed unit checks |
-| `data/set_coverage.csv` | Catalog groups scanned, in-scope counts, and group-level price moves |
-| `data/catalog_audit.csv` | Product-level scope, segment, cohort, and release-evidence audit (no prices) |
-| `data/product_list.csv` | Product ID, name, group ID, and group name only |
-| `data/daily_index_inputs.csv` | Daily chained indexes and overlap-basket totals by series and cohort |
-| `data/november_27_check_summary.csv` | Late-cutoff (through November 27) spend and price check |
-| `data/november_27_daily_vs_weekly.csv` | Daily vs weekly unit totals for the late window |
-| `data/november_27_daily_inputs.csv` | Daily units and estimated spend used in that check |
-| `data/sealed_spend.csv` | Sealed Value sample price and spend comparisons |
-| `data/sealed_spend_later_releases.csv` | Later sealed products’ contribution to late-window spend |
-| `data/sealed_weekly_series.csv` | Weekly series for the sealed sample |
-| `data/readout_sealed_sample.csv` | Sealed-sample summary from the Readout sheet |
-| `data/readout_price_by_release_year.csv` | Price moves by release year from the Readout sheet |
-| `data/singles_spend_context.csv` | Trading Card Axis monthly singles context |
-| `data/tcgplayer_sales_reports_may_cohorts.csv` | Official April 18–May 17 reported dollars by cohort |
-| `data/tcgplayer_sales_reports_set_detail.csv` | Official May actuals and November ranks by group |
-| `data/tcgplayer_sales_reports_matched_singles_prices.csv` | Matched top-selling singles price baskets, June vs October |
-| `data/snapshot_manifest.csv` | Snapshot URLs and SHA-256 digests |
-| `data/methods_and_sources.csv` | Methods sheet, including source URLs |
-| `scripts/verify_headline.py` | Recomputes the headline from the CSVs |
-| `assets/` | Chart images used in the announcement |
-
-## License
-
-Data, dashboards, charts, and documentation are licensed under [CC BY 4.0](DATA_LICENSE.md). Code in `scripts/` is licensed under the [MIT License](LICENSE).
+Study and charts by **@Kramaramb**. [MIT code license](LICENSE) · [CC BY 4.0 derived data license](DATA_LICENSE.md)
